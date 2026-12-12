@@ -364,9 +364,7 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, ListView
 
     def get_paginator(self, queryset, per_page, orphans=0,
                       allow_empty_first_page=True, **kwargs):
-        paginator = DiggPaginator(queryset, per_page, body=6, padding=2, orphans=orphans,
-                                  count=queryset.values('pk').count() if not self.in_contest else None,
-                                  allow_empty_first_page=allow_empty_first_page, **kwargs)
+        count = queryset.values('pk').count() if not self.in_contest else None
         if not self.in_contest:
             queryset = queryset.add_i18n_name(self.request.LANGUAGE_CODE)
             sort_key = self.order.lstrip('-')
@@ -391,14 +389,21 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, ListView
                             return 0
                         return -1
 
-                    queryset = list(queryset)
+                    queryset = list(queryset.order_by('id'))
                     queryset.sort(key=_solved_sort_order, reverse=self.order.startswith('-'))
+                else:
+                    queryset = queryset.order_by('code', 'id')
             elif sort_key == 'type':
                 if self.show_types:
-                    queryset = list(queryset)
+                    queryset = list(queryset.order_by('id'))
                     queryset.sort(key=lambda problem: problem.types_list[0] if problem.types_list else '',
                                   reverse=self.order.startswith('-'))
-            paginator.object_list = queryset
+                else:
+                    queryset = queryset.order_by('code', 'id')
+            else:
+                queryset = queryset.order_by('code', 'id')
+        paginator = DiggPaginator(queryset, per_page, body=6, padding=2, orphans=orphans,
+                                  count=count, allow_empty_first_page=allow_empty_first_page, **kwargs)
         return paginator
 
     @cached_property
@@ -496,7 +501,7 @@ class ProblemList(QueryStringSortMixin, TitleMixin, SolvedProblemMixin, ListView
         context['full_text'] = 0 if self.in_contest else int(self.full_text)
         context['category'] = self.category
         context['categories'] = ProblemGroup.objects.all()
-        if self.show_types:
+        if not self.in_contest:
             context['selected_types'] = self.selected_types
             context['problem_types'] = ProblemType.objects.all()
         context['has_fts'] = settings.ENABLE_FTS
