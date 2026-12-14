@@ -285,7 +285,7 @@ class TwoFactorLoginForm(TOTPForm):
 
 
 class ProblemCloneForm(Form):
-    code = CharField(max_length=20, validators=[RegexValidator('^[a-z0-9]+$', _('Problem code must be ^[a-z0-9]+$'))])
+    code = CharField(max_length=20, validators=[RegexValidator('^[a-z0-9]+(?:[-_][a-z0-9]+)*$', _('Problem code must contain only lowercase letters, numbers, hyphens, and underscores, with separators between alphanumeric groups.'))])
 
     def clean_code(self):
         code = self.cleaned_data['code']

@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
@@ -432,6 +433,27 @@ class SolutionTestCase(CommonDataMixin, TestCase):
             },
         }
         self._test_object_methods_with_users(self.unpublished_solution, data)
+
+
+class ProblemCodeValidatorTestCase(SimpleTestCase):
+    def test_valid(self):
+        validator = next(
+            validator for validator in Problem._meta.get_field('code').validators
+            if isinstance(validator, RegexValidator)
+        )
+        for code in ('abc', 'abc-123', 'abc_123', 'abc-123_test'):
+            with self.subTest(code=code):
+                self.assertIsNone(validator(code))
+
+    def test_invalid(self):
+        validator = next(
+            validator for validator in Problem._meta.get_field('code').validators
+            if isinstance(validator, RegexValidator)
+        )
+        for code in ('ABC', 'abc.123', 'abc 123', 'abc/123', '-abc', '_abc', 'abc-', 'abc_', 'abc--123', 'abc__123', 'abc-_123'):
+            with self.subTest(code=code):
+                with self.assertRaises(ValidationError):
+                    validator(code)
 
 
 class DisallowedCharactersValidatorTestCase(SimpleTestCase):
